@@ -1,49 +1,39 @@
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
-
-let win;
-let tray;
-const dataFile = () => path.join(app.getPath('userData'), 'koobo-data.json');
-function readData() {
-  try { return JSON.parse(fs.readFileSync(dataFile(), 'utf8')); }
-  catch { return { habits: [], tasks: [], income: [], goal: 10000000, theme: 'violet', opacity: 1 }; }
+let win, tray;
+const defaults = { habits: [], tasks: [], income: [], goal: 10000000, theme: '#a78bfa', opacity: .94, note: '' };
+const dataPath = () => path.join(app.getPath('userData'), 'koobo-vision.json');
+function loadData(){try{return {...defaults,...JSON.parse(fs.readFileSync(dataPath(),'utf8'))}}catch{return {...defaults}}}
+function saveData(data){fs.mkdirSync(path.dirname(dataPath()),{recursive:true});fs.writeFileSync(dataPath(),JSON.stringify(data,null,2),'utf8')}
+const html = String.raw\`<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{font-family:Inter,Segoe UI,sans-serif;color:#f5f2ff;background:transparent}*{box-sizing:border-box}body{margin:0;background:transparent}.shell{padding:18px;background:rgba(13,12,22,.94);border:1px solid #ffffff20;border-radius:22px;min-height:100vh;backdrop-filter:blur(22px);box-shadow:0 20px 70px #0008}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;-webkit-app-region:drag}.brand{font-size:21px;font-weight:850;letter-spacing:-1px}.brand span{color:var(--accent)}.controls{display:flex;gap:6px;-webkit-app-region:no-drag}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:#ffffff0b;border:1px solid #ffffff12;border-radius:16px;padding:14px;min-width:0}.wide{grid-column:1/-1}h2{font-size:12px;letter-spacing:1.6px;color:#c4bdd7;text-transform:uppercase;margin:0 0 12px}.row{display:flex;gap:7px;align-items:center}.between{justify-content:space-between}button,input{font:inherit}button{background:#ffffff10;color:white;border:1px solid #ffffff20;border-radius:9px;padding:8px 10px;cursor:pointer}button:hover{background:#ffffff25}.add{background:var(--accent);color:#171321;font-weight:800;border:0}.field{width:100%;min-width:0;background:#ffffff0d;border:1px solid #ffffff20;border-radius:9px;padding:9px;color:white;outline:none}.muted{color:#9992a9;font-size:11px}.habit,.task{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:#ffffff08;border-radius:10px;margin-top:7px;font-size:12px}.days{display:flex;gap:3px}.day{width:23px;height:23px;padding:0;font-size:10px}.day.done{background:var(--accent);color:#16121e}.stat{font-size:24px;font-weight:800}.bars{height:94px;display:flex;align-items:end;gap:8px;margin-top:10px}.barcol{flex:1;text-align:center;font-size:10px;color:#aaa}.bar{height:68px;background:#ffffff0b;border-radius:7px;display:flex;align-items:end;overflow:hidden}.bar i{display:block;width:100%;background:linear-gradient(#c4a8ff,#7654d9);border-radius:7px;transition:height .55s}.jar{height:140px;width:95px;margin:12px auto;border:3px solid #ffffff70;border-top:0;border-radius:8px 8px 22px 22px;position:relative;overflow:hidden;background:#ffffff08}.liquid{position:absolute;bottom:0;width:100%;background:linear-gradient(#c5a5ff,#7851df);transition:height .7s}.jarlabel{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;text-shadow:0 2px 6px black}.task{justify-content:flex-start}.task span{flex:1}.task.done span{text-decoration:line-through;color:#777}.empty{font-size:11px;color:#817a90;padding:9px}.task input{accent-color:var(--accent)}footer{font-size:10px;color:#817a90;display:flex;justify-content:space-between;margin-top:12px}@media(max-width:600px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style></head><body><main class="shell"><header><div class="brand">koobo<span>.</span>vision</div><div class="controls"><button id="theme">◉</button><button id="opacity">◐</button><button id="pin">⌖</button><button id="hide">—</button></div></header>
+<div class="grid"><section class="card"><h2>Habit tracker</h2><div class="row"><input id="habitName" class="field" placeholder="New habit"><button id="addHabit" class="add">＋</button></div><div id="habits"></div></section>
+<section class="card"><h2>Weekly rhythm</h2><div class="row between"><div><div class="stat" id="percent">0%</div><div class="muted">weekly consistency</div></div><div id="count" class="muted">0 / 0</div></div><div id="bars" class="bars"></div></section>
+<section class="card"><h2>Income goal</h2><div class="row between"><span class="muted">Target</span><input id="goal" class="field" type="number" style="width:125px"></div><div class="jar"><div id="liquid" class="liquid"></div><div id="jarlabel" class="jarlabel">0%</div></div><div class="row between"><b id="total">0</b><span id="goalText" class="muted"></span></div><div class="row" style="margin-top:9px"><input id="source" class="field" placeholder="Source"><input id="amount" class="field" type="number" placeholder="Amount" style="width:105px"><button id="addIncome" class="add">＋</button></div><div id="incomeList"></div></section>
+<section class="card"><h2>Tasks</h2><div class="row"><input id="taskName" class="field" placeholder="Add a task"><button id="addTask" class="add">＋</button></div><div id="tasks"></div><div class="row between muted" style="margin-top:8px"><span id="taskStats"></span><button id="clear">Clear done</button></div></section>
+<section class="card wide"><h2>Focus note</h2><input id="note" class="field" placeholder="What matters most today?"></section></div><footer><span>YOUR SPACE. YOUR PACE.</span><span>Saved locally · Drag the top bar to move</span></footer></main>
+<script>
+const $=id=>document.getElementById(id);let d={habits:[],tasks:[],income:[],goal:10000000,theme:'#a78bfa',opacity:.94,note:''};const fmt=n=>Number(n||0).toLocaleString('en-US');
+const dateKey=x=>x.toISOString().slice(0,10);async function start(){d={...d,...await window.koobo.load()};$('note').value=d.note||'';render()}
+function save(){window.koobo.save(d)}function render(){
+document.documentElement.style.setProperty('--accent',d.theme);document.querySelector('.shell').style.background='rgba(13,12,22,'+d.opacity+')';$('goal').value=d.goal;$('goalText').textContent='of '+fmt(d.goal);
+const total=d.income.reduce((s,x)=>s+Number(x.amount),0),p=d.goal?Math.min(100,total/d.goal*100):0;$('total').textContent=fmt(total);$('liquid').style.height=p+'%';$('jarlabel').textContent=Math.round(p)+'%';
+$('habits').innerHTML=d.habits.length?'':'<div class="empty">Add a habit to begin.</div>';
+d.habits.forEach(h=>{const el=document.createElement('div');el.className='habit';const name=document.createElement('span');name.textContent=h.name;const days=document.createElement('div');days.className='days';for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);const k=dateKey(dt),b=document.createElement('button');b.className='day'+(h.days.includes(k)?' done':'');b.textContent=['S','M','T','W','T','F','S'][dt.getDay()];b.title=k;b.onclick=()=>{h.days=h.days.includes(k)?h.days.filter(v=>v!==k):[...h.days,k];save();render()};days.append(b)}const del=document.createElement('button');del.textContent='×';del.onclick=()=>{d.habits=d.habits.filter(v=>v.id!==h.id);save();render()};el.append(name,days,del);$('habits').append(el)});
+let n=0;d.habits.forEach(h=>h.days.forEach(k=>{const age=(Date.now()-new Date(k+'T00:00:00'))/86400000;if(age>=0&&age<7)n++}));const max=d.habits.length*7;$('percent').textContent=(max?Math.round(n/max*100):0)+'%';$('count').textContent=n+' / '+max;
+$('bars').innerHTML='';for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);const k=dateKey(dt),v=d.habits.filter(h=>h.days.includes(k)).length,col=document.createElement('div');col.className='barcol';const bar=document.createElement('div');bar.className='bar';const fill=document.createElement('i');fill.style.height=(d.habits.length?v/d.habits.length*100:0)+'%';bar.append(fill);col.append(bar,document.createTextNode(['Su','Mo','Tu','We','Th','Fr','Sa'][dt.getDay()]));$('bars').append(col)}
+$('incomeList').innerHTML='';d.income.slice(-3).reverse().forEach(x=>{const el=document.createElement('div');el.className='habit';el.textContent=(x.source||'Income')+'  +'+fmt(x.amount);$('incomeList').append(el)});
+$('tasks').innerHTML=d.tasks.length?'':'<div class="empty">Nothing here yet. Enjoy the rare silence.</div>';d.tasks.forEach(t=>{const el=document.createElement('label');el.className='task'+(t.done?' done':'');const cb=document.createElement('input');cb.type='checkbox';cb.checked=t.done;cb.onchange=()=>{t.done=cb.checked;save();render()};const s=document.createElement('span');s.textContent=t.text;const del=document.createElement('button');del.textContent='×';del.onclick=()=>{d.tasks=d.tasks.filter(v=>v.id!==t.id);save();render()};el.append(cb,s,del);$('tasks').append(el)});$('taskStats').textContent=d.tasks.filter(t=>t.done).length+' / '+d.tasks.length+' completed';
 }
-function writeData(data) {
-  fs.mkdirSync(path.dirname(dataFile()), { recursive: true });
-  fs.writeFileSync(dataFile(), JSON.stringify(data, null, 2), 'utf8');
-}
-function createWindow() {
-  const { workArea } = screen.getPrimaryDisplay();
-  win = new BrowserWindow({
-    width: 1120, height: 760, minWidth: 360, minHeight: 300,
-    x: Math.max(0, workArea.x + workArea.width - 1160), y: workArea.y + 70,
-    frame: false, transparent: true, backgroundColor: '#00000000',
-    alwaysOnTop: true, resizable: true, show: false,
-    hasShadow: false, skipTaskbar: false,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
-  });
-  win.loadFile(path.join(__dirname, 'index.html'));
-  win.once('ready-to-show', () => win.show());
-  win.on('closed', () => { win = null; });
-}
-app.whenReady().then(() => {
-  app.setLoginItemSettings({ openAtLogin: true, openAsHidden: false });
-  createWindow();
-  const icon = nativeImage.createEmpty();
-  tray = new Tray(icon);
-  tray.setToolTip('koobo.vision');
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Show koobo.vision', click: () => { if (!win) createWindow(); else win.show(); } },
-    { label: 'Quit', click: () => app.quit() }
-  ]));
-  tray.on('double-click', () => win && win.show());
-});
-app.on('window-all-closed', e => { /* keep app resident in tray */ });
-app.on('activate', () => { if (!win) createWindow(); });
-ipcMain.handle('data:load', () => readData());
-ipcMain.handle('data:save', (_, data) => { writeData(data); return true; });
-ipcMain.on('window:minimize', () => win && win.minimize());
-ipcMain.on('window:close', () => win && win.hide());
-ipcMain.on('window:toggle-top', () => win && win.setAlwaysOnTop(!win.isAlwaysOnTop()));
-ipcMain.on('app:quit', () => app.quit());
+function habit(){const v=$('habitName').value.trim();if(!v)return;d.habits.push({id:Date.now(),name:v,days:[]});$('habitName').value='';save();render()}
+function task(){const v=$('taskName').value.trim();if(!v)return;d.tasks.push({id:Date.now(),text:v,done:false});$('taskName').value='';save();render()}
+$('addHabit').onclick=habit;$('habitName').onkeydown=e=>{if(e.key==='Enter')habit()};$('addTask').onclick=task;$('taskName').onkeydown=e=>{if(e.key==='Enter')task()};
+$('addIncome').onclick=()=>{const amount=Number($('amount').value);if(amount<=0)return;d.income.push({source:$('source').value.trim(),amount});$('amount').value='';$('source').value='';save();render()};
+$('goal').onchange=()=>{d.goal=Math.max(1,Number($('goal').value)||1);save();render()};$('note').onchange=()=>{d.note=$('note').value;save()};$('clear').onclick=()=>{d.tasks=d.tasks.filter(t=>!t.done);save();render()};
+$('theme').onclick=()=>{const a=['#a78bfa','#70e1c1','#ff9caa','#f6c66b','#7bb8ff'];d.theme=a[(a.indexOf(d.theme)+1)%a.length];save();render()};$('opacity').onclick=()=>{d.opacity=d.opacity>.7?.68:.94;save();render()};$('pin').onclick=()=>window.koobo.pin();$('hide').onclick=()=>window.koobo.hide();start();
+</script></body></html>\`;
+function createWindow(){const {workArea}=screen.getPrimaryDisplay();win=new BrowserWindow({width:900,height:680,minWidth:360,minHeight:420,x:Math.max(workArea.x,workArea.x+workArea.width-940),y:workArea.y+55,frame:false,transparent:true,backgroundColor:'#00000000',alwaysOnTop:true,resizable:true,show:false,hasShadow:false,webPreferences:{contextIsolation:true,nodeIntegration:false,preload:path.join(__dirname,'preload.js')}});win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));win.once('ready-to-show',()=>win.show());win.on('close',e=>{if(!app.isQuitting){e.preventDefault();win.hide()}});win.on('closed',()=>win=null)}
+app.whenReady().then(()=>{app.setLoginItemSettings({openAtLogin:true});createWindow();const icon=nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=');tray=new Tray(icon);tray.setToolTip('koobo.vision');tray.setContextMenu(Menu.buildFromTemplate([{label:'Show koobo.vision',click:()=>win&&win.show()},{type:'separator'},{label:'Quit',click:()=>{app.isQuitting=true;app.quit()}}]));tray.on('double-click',()=>win&&win.show())});
+app.on('window-all-closed',()=>{});ipcMain.handle('data:load',()=>loadData());ipcMain.handle('data:save',(_,v)=>{saveData(v);return true});ipcMain.on('window:hide',()=>win&&win.hide());ipcMain.on('window:pin',()=>win&&win.setAlwaysOnTop(!win.isAlwaysOnTop()));app.on('before-quit',()=>app.isQuitting=true);
