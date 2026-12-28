@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>koobo.vision</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="logo">K</span><b>koobo.vision</b><span class="muted"> / desktop studio</span></div><div class="window-actions"><button id="themeBtn" title="Change accent">◉</button><button id="topBtn" title="Always on top">⌃</button><button id="minBtn">−</button><button id="hideBtn">×</button></div></header>
+<main class="grid">
+<section class="panel habit">
+<div class="panel-head"><div><span class="eyebrow">DAILY RHYTHM</span><h2>Habit tracker</h2></div><button class="ghost" id="addHabit">＋ Habit</button></div>
+<div class="month-nav"><button id="prevMonth">‹</button><strong id="monthLabel"></strong><button id="nextMonth">›</button></div>
+<div class="calendar" id="calendar"></div>
+<div class="chart-head"><span>This week</span><b id="habitRate">0%</b></div><div class="bars" id="habitBars"></div>
+</section>
+<section class="panel money">
+<div class="panel-head"><div><span class="eyebrow">MAKE IT REAL</span><h2>Money garden</h2></div><button class="ghost" id="editGoal">✎ Goal</button></div>
+<div class="jar-wrap"><div class="jar"><div class="jar-liquid" id="liquid"></div><div class="jar-value"><strong id="totalMoney">0</strong><small>of <span id="goalValue"></span> Toman</small></div><div class="jar-glint"></div></div><div class="jar-caption"><span>GOAL PROGRESS</span><b id="moneyRate">0%</b></div></div>
+<button class="primary full" id="addIncome">＋ Add income</button><div class="income-history" id="incomeHistory"></div>
+</section>
+<section class="panel tasks">
+<div class="panel-head"><div><span class="eyebrow">SMALL STEPS, BIG THINGS</span><h2>Task garden</h2></div><div class="tabs"><button class="active" data-period="week">Week</button><button data-period="month">Month</button><button data-period="year">Year</button></div></div>
+<div class="task-columns"><div><div class="list-title"><span class="dot purple"></span> Today <button id="addToday">＋</button></div><div id="todayList" class="task-list"></div></div><div><div class="list-title"><span class="dot blue"></span> Later <button id="addLater">＋</button></div><div id="laterList" class="task-list"></div></div></div>
+<div class="task-summary"><div class="summary-ring" id="taskRing"><strong id="taskRate">0%</strong><small>completed</small></div><div class="summary-bars" id="taskBars"></div><div class="summary-count"><b id="doneCount">0</b><small>done</small><b id="pendingCount">0</b><small>pending</small></div></div>
+</section>
+</main>
+<footer><span>✦ make room for the things that matter</span><span id="saveStatus">Saved locally</span></footer>
+<script src="app.js"></script>
+</body></html>
