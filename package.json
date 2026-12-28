@@ -16,7 +16,7 @@
     "productName": "koobo.vision",
     "directories": { "output": "dist" },
     "files": ["src/**/*", "package.json"],
-    "win": { "target": ["nsis"], "icon": "assets/icon.ico" },
+    "win": { "target": ["nsis"] },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
